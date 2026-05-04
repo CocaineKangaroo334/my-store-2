@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VELORA Store</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: #fafafa;
+  color: #111;
+}
+
+header {
+  position: fixed;
+  width: 100%;
+  top: 0;
+  padding: 15px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 100;
+  background: rgba(255,255,255,0.9);
+  backdrop-filter: blur(10px);
+  box-sizing: border-box;
+}
+
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+}
+
+.cart-btn {
+  cursor: pointer;
+  background: black;
+  color: white;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.hero {
+  height: 100vh;
+  background: url("https://images.unsplash.com/photo-1520975916090-3105956dac38") center/cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: white;
+}
+
+.hero h1 {
+  font-size: 60px;
+  font-family: 'Playfair Display', serif;
+}
+
+.section {
+  padding: 80px 40px;
+  text-align: center;
+}
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+  gap: 25px;
+}
+
+.product {
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+  transition: 0.3s;
+}
+
+.product:hover {
+  transform: translateY(-5px);
+}
+
+.product img {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+button {
+  margin-top: 10px;
+  padding: 8px;
+  border: none;
+  background: black;
+  color: white;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.cart {
+  position: fixed;
+  right: -350px;
+  top: 0;
+  width: 320px;
+  height: 100%;
+  background: white;
+  transition: 0.3s;
+  padding: 20px;
+  box-shadow: -2px 0 10px rgba(0,0,0,0.2);
+  overflow-y: auto;
+}
+
+.cart.active {
+  right: 0;
+}
+
+.cart-item {
+  margin-bottom: 10px;
+}
+
+.checkout-btn {
+  margin-top: 20px;
+  background: green;
+}
+
+.checkout-page {
+  display: none;
+  padding: 40px;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+}
+
+footer {
+  padding: 40px;
+  text-align: center;
+  background: #111;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">VELORA</div>
+  <div class="cart-btn" onclick="toggleCart()">Cart (<span id="count">0</span>)</div>
+</header>
+
+<section class="hero">
+  <div>
+    <h1>Redefine Your Style</h1>
+    <p>Minimal. Timeless. You.</p>
+    <button onclick="scrollToProducts()">Shop Now</button>
+  </div>
+</section>
+
+<section class="section" id="products">
+  <h2>Collection</h2>
+  <div class="products" id="product-list"></div>
+</section>
+
+<div class="cart" id="cart">
+  <h3>Your Cart</h3>
+  <div id="items"></div>
+  <button class="checkout-btn" onclick="goCheckout()">Checkout</button>
+</div>
+
+<div class="checkout-page" id="checkout">
+  <h2>Checkout</h2>
+  <input placeholder="Full Name">
+  <input placeholder="Email">
+  <input placeholder="Address">
+  <input placeholder="Card Number">
+  <button>Complete Purchase</button>
+</div>
+
+<footer>
+  <p>© 2026 VELORA</p>
+</footer>
+
+<script>
+const products = [
+  {name:"Shoes", img:"https://images.unsplash.com/photo-1542291026-7eec264c27ff"},
+  {name:"Hat", img:"https://images.unsplash.com/photo-1514996937319-344454492b37"},
+  {name:"T-Shirt", img:"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab"},
+  {name:"Watch", img:"https://images.unsplash.com/photo-1519741497674-611481863552"},
+  {name:"Backpack", img:"https://images.unsplash.com/photo-1509762774605-f07235a08f1f"},
+  {name:"Sunglasses", img:"https://images.unsplash.com/photo-1511499767150-a48a237f0083"},
+  {name:"Jacket", img:"https://images.unsplash.com/photo-1520975693415-c2e7a3b4cbb5"},
+  {name:"Jeans", img:"https://images.unsplash.com/photo-1541099649105-f69ad21f3246"},
+  {name:"Sneakers", img:"https://images.unsplash.com/photo-1528701800489-20be3c3e0f3e"}
+];
+
+let cart = [];
+
+const list = document.getElementById("product-list");
+
+products.forEach((p,i)=>{
+  const div = document.createElement("div");
+  div.className="product";
+  div.innerHTML = `
+    <img src="${p.img}">
+    <h4>${p.name}</h4>
+    <button onclick="add(${i})">Add to Cart</button>
+  `;
+  list.appendChild(div);
+});
+
+function add(i){
+  cart.push(products[i]);
+  updateCart();
+}
+
+function updateCart(){
+  document.getElementById("count").innerText = cart.length;
+  const items = document.getElementById("items");
+  items.innerHTML = "";
+
+  cart.forEach(item=>{
+    const div = document.createElement("div");
+    div.className = "cart-item";
+    div.innerText = item.name;
+    items.appendChild(div);
+  });
+}
+
+function toggleCart(){
+  document.getElementById("cart").classList.toggle("active");
+}
+
+function scrollToProducts(){
+  document.getElementById("products").scrollIntoView({behavior:"smooth"});
+}
+
+function goCheckout(){
+  document.getElementById("checkout").style.display = "block";
+  window.scrollTo(0, document.body.scrollHeight);
+}
+</script>
+
+</body>
+</html>
